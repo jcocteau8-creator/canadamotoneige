@@ -393,3 +393,7 @@ td.principal { font-weight: 500; color: var(--navy-900); }
   .chaleur-c { height: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .kpi-cliquable { transition: none; } }
+
+/* bandeau du mode demonstration (panel ouvert sans serveur) */
+.m-attention { background: var(--warn-bg); color: var(--warn-fg); }
+.bandeau-demo { margin-bottom: 18px; line-height: 1.6; }

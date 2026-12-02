@@ -374,7 +374,19 @@
   }
 
   /* -------------------------------------------------------------- API */
+  // Mode demonstration : panel ouvert sans serveur (copie GitHub Pages du
+  // site, par exemple). Seuls les Statistiques — avec des donnees fictives
+  // (assets/js/stats-demo.js) — et la Grille tarifaire sont montrees.
+  var DEMO = false;
+
   function api(methode, route, corps) {
+    if (DEMO) {
+      var demo = window.CM_STATS_DEMO, morceaux = route.split('/');
+      if (demo && methode === 'GET' && morceaux[0] === 'stats') {
+        return Promise.resolve(morceaux[1] === 'direct' ? demo.direct() : demo.resume(morceaux[1], morceaux[2]));
+      }
+      return Promise.reject(new Error('Indisponible en démonstration : lancez le site avec python serve.py.'));
+    }
     return window.CM_AUTH.gestion(methode, route, corps);
   }
 
@@ -393,6 +405,14 @@
   }
 
   function rendreMenu() {
+    if (DEMO) {
+      $('#menu').innerHTML = '<div class="barre-groupe">Démonstration</div>' +
+        ['stats', 'grille'].map(function (k) {
+          return '<a href="#/' + k + '" class="' + (vue.cle === k ? 'actif' : '') + '">' +
+            icone(VUES[k].icone) + esc(VUES[k].label) + '</a>';
+        }).join('');
+      return;
+    }
     var html = '<a href="#/" class="' + (vue.cle === 'tableau' ? 'actif' : '') + '">' +
       icone('M3 13h8V3H3zM13 21h8V11h-8zM13 3v6h8V3zM3 21h8v-6H3z') + 'Tableau de bord</a>';
 
@@ -1273,7 +1293,13 @@
 
   function dessinerStats(d) {
     var k = d.indicateurs, a = d.indicateursAvant, af = d.affaires || {};
-    var html = '<div class="carte direct" id="direct"></div>';
+    var html = '';
+    if (d.demo) {
+      html += '<p class="message m-attention bandeau-demo"><b>Démonstration — données fictives.</b> Ce tableau montre ' +
+        'à quoi ressemblent les statistiques du site. Les vraies visites s’affichent ici quand le site tourne avec ' +
+        'son serveur (python serve.py, ou un hébergement qui le fait tourner).</p>';
+    }
+    html += '<div class="carte direct" id="direct"></div>';
 
     if (!k.visites) {
       html += '<p class="message m-info">Aucune visite enregistrée du ' + dateFR(d.du) + ' au ' + dateFR(d.au) + '. ' +
@@ -1433,7 +1459,7 @@
 
   function rendreGrille() {
     $('#titre').textContent = 'Grille tarifaire';
-    $('#actionsEntete').innerHTML =
+    $('#actionsEntete').innerHTML = DEMO ? '' :
       '<button class="btn btn-neutre" id="btnRepublier">Republier les pages</button>';
     $('#contenu').innerHTML = '<p class="vide">Chargement…</p>';
 
@@ -1522,7 +1548,7 @@
       $('#contenu').innerHTML = '<p class="message m-erreur">' + esc(err.message) + '</p>';
     });
 
-    $('#btnRepublier').onclick = function () {
+    if ($('#btnRepublier')) $('#btnRepublier').onclick = function () {
       $('#btnRepublier').disabled = true;
       api('POST', 'publier', {}).then(function (r) {
         notifier((r.pages_mises_a_jour || []).length + ' page(s) réécrite(s).');
@@ -1755,6 +1781,7 @@
 
   /* ------------------------------------------------------ navigation */
   function rendre() {
+    if (DEMO && vue.cle !== 'stats' && vue.cle !== 'grille') { location.hash = '#/stats'; return; }
     rendreMenu();
     if (vue.cle === 'tableau') return rendreTableauDeBord();
     if (vue.cle === 'reglages') return rendreReglages();
@@ -1783,8 +1810,28 @@
     $('#portailBouton').hidden = !bouton;
   }
 
+  function demarrerDemo() {
+    DEMO = true;
+    $('#compteEntete').innerHTML = '<b>Démonstration</b><br><span style="opacity:.75">données fictives</span>';
+    $('#lienDeconnexion').hidden = true;                 // pas de compte : rien a deconnecter
+    // les noms des forfaits viennent du fichier publie, comme sur le site
+    fetch('data/forfaits.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : { forfaits: [] }; }, function () { return { forfaits: [] }; })
+      .then(function (cat) {
+        DB = { reglages: { devise: 'CAD' },
+               forfaits: (cat.forfaits || []).map(function (f) { return { id: f.page, page: f.page, nom: f.nom }; }) };
+        $('#portail').hidden = true;
+        $('#appli').hidden = false;
+        if (vue.cle !== 'stats' && vue.cle !== 'grille') location.hash = '#/stats';
+        else rendre();
+      });
+  }
+
   function demarrer(user, profile) {
     if (!window.CM_AUTH.isConfigured) {
+      // Pas de serveur : plutot qu'un ecran d'erreur, une demonstration
+      // clairement signalee (stats fictives + grille tarifaire publiee).
+      if (window.CM_STATS_DEMO) return demarrerDemo();
       return portail('Serveur non démarré',
         'Le panel a besoin du serveur local. Lancez `python serve.py`, puis rechargez cette page.', false);
     }
