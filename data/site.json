@@ -1,0 +1,52 @@
+{
+ "maj": "2026-12-02",
+ "contact": {
+  "telephone": "+1 819 209-0986",
+  "email": "info@canadamotoneige.com",
+  "facebook": "https://www.facebook.com/CanadaMotoneige",
+  "instagram": "https://www.instagram.com/canada_motoneige"
+ },
+ "avis": {
+  "note": "5,0",
+  "nombre": 116,
+  "lien": "https://www.google.com/maps?cid=9136210656788670065"
+ },
+ "boutique": [
+  {
+   "page": "boutique-tshirt.html",
+   "nom": "T-shirt Canada Motoneige",
+   "prix": 39,
+   "prixEUR": 25
+  },
+  {
+   "page": "boutique-pull.html",
+   "nom": "Pull Canada Motoneige",
+   "prix": 79,
+   "prixEUR": 50
+  },
+  {
+   "page": "boutique-bonnet.html",
+   "nom": "Bonnet Canada Motoneige",
+   "prix": 29,
+   "prixEUR": 20
+  },
+  {
+   "page": "boutique-chaussettes.html",
+   "nom": "Chaussettes de laine",
+   "prix": 24,
+   "prixEUR": 15
+  },
+  {
+   "page": "boutique-cache-cou.html",
+   "nom": "Cache-cou Canada Motoneige",
+   "prix": 22,
+   "prixEUR": 15
+  }
+ ],
+ "affichage": {
+  "devise": "EUR",
+  "taux": 1.555,
+  "source": "Banque centrale européenne — 2026-12-01",
+  "releve": "2026-12-02T12:15:42"
+ }
+}

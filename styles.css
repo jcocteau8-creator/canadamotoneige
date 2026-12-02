@@ -22,6 +22,11 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* Un element marque hidden reste cache, meme si sa classe (.btn...) lui
+   donne un display : sans cela, des boutons reserves a l'admin
+   apparaissaient aux clients. */
+[hidden] { display: none !important; }
+
 html { scroll-behavior: smooth; }
 
 body {
@@ -2370,6 +2375,44 @@ body.page-light .burger span { background: var(--navy-900); }
 .compte-tag-terminee, .compte-tag-expediee { background: var(--cream-200); color: var(--gray-700); }
 .compte-tag-annulee { background: #fbe6e2; color: #a83a29; }
 
+/* Espace administration, sur la page compte : meme formulaire de connexion
+   que les clients, c'est le role du profil qui decide de ce qui s'affiche. */
+.compte-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.compte-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 16px;
+  margin-bottom: 32px;
+}
+.compte-kpi {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+}
+.compte-kpi-l {
+  font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--gray-500); font-weight: 600; margin-bottom: 10px;
+}
+.compte-kpi-v {
+  font-family: var(--font-display); font-size: 1.9rem; font-weight: 500;
+  color: var(--navy-900); line-height: 1;
+}
+.compte-kpi-attente .compte-kpi-v { color: #95651c; }
+.compte-compteur {
+  font-family: var(--font-body, inherit); font-size: 0.72rem; font-weight: 600;
+  color: var(--gray-500); background: var(--cream-200);
+  padding: 3px 10px; border-radius: 999px; vertical-align: middle; margin-left: 6px;
+}
+.tw-compte select {
+  font-family: inherit; font-size: 0.82rem; padding: 7px 10px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--white); color: var(--navy-900);
+}
+.tw-compte td.wrap { max-width: 220px; white-space: normal; }
+.compte-client-mail { display: block; color: var(--gray-500); font-size: 0.78rem; }
+.compte-note-admin { font-size: 0.9rem; font-weight: 300; color: var(--gray-500); }
+
 @media (max-width: 900px) {
   .compte-grid { grid-template-columns: 1fr; gap: 40px; }
   .compte-aside { order: -1; }
@@ -2385,3 +2428,168 @@ body.page-light .burger span { background: var(--navy-900); }
   text-underline-offset: 3px;
 }
 .reserve-alt:hover { color: var(--ice-500); }
+
+
+/* =====================================================================
+   TARIFS — blocs de prix, promotions, saisons, options, estimateur
+   (rendus par assets/js/tarifs.js et, pour les blocs, par tarifs.py)
+   ===================================================================== */
+.price-block .price-from {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.7rem;
+}
+.price-block .price-was,
+.package-price .price-was {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 300;
+  color: var(--gray-500);
+  text-decoration: line-through;
+}
+.package-price .price-was { width: 100%; }
+.price-promo {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e3f4ec;
+  color: #1e7a51;
+  font-style: normal;
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+.price-promo-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e3f4ec;
+  color: #1e7a51;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.prix-mention {
+  margin: -24px 0 40px;
+  font-size: 0.78rem;
+  font-weight: 300;
+  color: var(--gray-500);
+  text-align: center;
+  line-height: 1.5;
+}
+.section .prix-mention { margin: 28px auto 0; max-width: 760px; }
+.detail-body .package-pricing + .prix-mention { margin: -24px 0 40px; }
+
+.tarifs-detail { margin-top: 64px; }
+.tarifs-detail:empty { display: none; }
+.tarifs-detail .prix-mention { margin: 24px 0 0; text-align: left; }
+.tarif-sous-titre {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--navy-900);
+  margin: 40px 0 16px;
+}
+.tarif-promo {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 20px;
+  margin-bottom: 14px;
+  border: 1px solid #bfe3d0;
+  background: #f1faf5;
+  border-radius: var(--radius-lg);
+}
+.tarif-promo-valeur {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: #1e7a51;
+}
+.tarif-promo strong { display: block; font-weight: 500; color: var(--navy-900); }
+.tarif-promo span { font-size: 0.85rem; color: var(--gray-500); }
+.tarif-saisons { margin-top: 24px; overflow-x: auto; }
+.tarif-saisons table,
+.estimation-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.tarif-saisons th {
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gray-500);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.tarif-saisons th small { text-transform: none; letter-spacing: 0; }
+.tarif-saisons td { padding: 14px 12px; border-bottom: 1px solid var(--line); }
+.tarif-saisons td strong { display: block; font-weight: 500; color: var(--navy-900); }
+.tarif-saisons td span { font-size: 0.8rem; color: var(--gray-500); }
+.tarif-saisons .num,
+.estimation-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tarif-note { font-size: 0.78rem; color: var(--gray-500); margin-top: 8px; }
+.tarif-options { list-style: none; border-top: 1px solid var(--line); }
+.tarif-options li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.tarif-options strong { display: block; font-weight: 500; color: var(--navy-900); }
+.tarif-options span { font-size: 0.85rem; color: var(--gray-500); }
+.tarif-options em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--navy-900);
+  white-space: nowrap;
+}
+.tarif-options small { font-weight: 300; color: var(--gray-500); }
+
+.estimateur { background: var(--cream); padding: 28px; border-radius: var(--radius-lg); }
+.estimateur-options,
+#formReservation .estimateur-options {
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.estimateur-options legend {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--navy-900);
+  margin-bottom: 8px;
+}
+.contact-form label.case {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 300;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--gray-700);
+}
+.contact-form label.case input { width: auto; margin-top: 5px; }
+.contact-form label.case small { color: var(--gray-500); }
+.estimation { margin-top: 4px; }
+.estimation .btn { margin-top: 18px; }
+.estimation-vide { font-size: 0.88rem; color: var(--gray-500); }
+.estimation-table td { padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.estimation-table td span { display: block; font-size: 0.8rem; color: var(--gray-500); }
+.estimation-table tfoot td {
+  padding-top: 14px;
+  border-bottom: 0;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 500;
+  color: var(--navy-900);
+}
+.estimation-remise td { color: #1e7a51; }
+.estimation-cad { font-size: 0.82rem; color: var(--gray-500); margin-top: 4px; }
+#champsReservation { display: flex; flex-direction: column; gap: 20px; }
+@media (max-width: 640px) {
+  .estimateur { padding: 20px; }
+  .tarif-promo { flex-direction: column; align-items: flex-start; gap: 6px; }
+}

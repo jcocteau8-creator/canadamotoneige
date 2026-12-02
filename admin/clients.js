@@ -1,8 +1,12 @@
 /* =====================================================================
-   admin/clients.html — reservations et commandes REELLES (Supabase),
-   separees du reste du back-office (qui reste en localStorage, code
-   d'acces local, voir admin/app.js). Ici, vraie authentification :
-   seul un compte marque role='admin' dans la table profiles peut entrer.
+   admin/clients.html — reservations et commandes REELLES, separees du
+   reste du back-office (qui reste en localStorage, code d'acces local,
+   voir admin/app.js). Ici, vraie authentification : seul un compte
+   marque role='admin' peut entrer.
+
+   La source est celle qu'a retenue assets/js/auth.js : Supabase en ligne,
+   sinon l'API locale de serve.py. Cette page ne fait la difference nulle
+   part — elle passe uniquement par window.CM_AUTH.
    ===================================================================== */
 (function () {
   'use strict';
@@ -36,13 +40,11 @@
   }
 
   function charger() {
-    var db = window.CM_AUTH.client;
-
     Promise.all([
-      db.from('reservations').select('*, profiles(nom, prenom, email)').order('created_at', { ascending: false }),
-      db.from('commandes').select('*, profiles(nom, prenom, email)').order('created_at', { ascending: false })
+      window.CM_AUTH.toutesReservations(),
+      window.CM_AUTH.toutesCommandes()
     ]).then(function (r) {
-      var resas = (r[0].data || []), cmds = (r[1].data || []);
+      var resas = r[0] || [], cmds = r[1] || [];
 
       $('#kpis').innerHTML =
         '<div class="kpi"><div class="kpi-l">Devis en attente</div><div class="kpi-v">' +
@@ -74,14 +76,22 @@
 
       Array.prototype.forEach.call(document.querySelectorAll('select[data-table]'), function (sel) {
         sel.addEventListener('change', function () {
-          db.from(sel.dataset.table).update({ statut: sel.value }).eq('id', sel.dataset.id)
-            .then(function (r) { toast(r.error ? "Erreur : impossible d'enregistrer" : 'Statut mis à jour'); });
+          window.CM_AUTH.majStatut(sel.dataset.table, sel.dataset.id, sel.value)
+            .then(function () { toast('Statut mis à jour'); },
+                  function () { toast("Erreur : impossible d'enregistrer"); });
         });
       });
+    }, function () {
+      toast('Erreur : impossible de charger les données');
     });
   }
 
   function verifierAcces(user, profile) {
+    if (!window.CM_AUTH.isConfigured) {
+      $('#gateSous').textContent = "Aucun backend : lancez `python serve.py` pour travailler " +
+        "en local, ou remplissez assets/js/supabase-config.js pour la mise en ligne.";
+      return afficherAcces(false);
+    }
     if (!user) return afficherAcces(false);
     if (!profile || profile.role !== 'admin') return afficherAcces(true);
     $('#gate').hidden = true;
@@ -97,9 +107,11 @@
   });
   $('#btnDeco').addEventListener('click', function () { window.CM_AUTH.deconnecter(); });
 
-  if (!window.CM_AUTH || !window.CM_AUTH.isConfigured) {
-    $('#gateSous').textContent = "Compte client non configure pour l'instant (voir assets/js/supabase-config.js).";
-  } else {
+  // onChange n'appelle verifierAcces qu'une fois le backend interroge :
+  // isConfigured y est donc deja fiable.
+  if (window.CM_AUTH) {
     window.CM_AUTH.onChange(verifierAcces);
+  } else {
+    $('#gateSous').textContent = "Compte client indisponible : assets/js/auth.js n'a pas ete charge.";
   }
 })();

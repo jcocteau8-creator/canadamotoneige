@@ -7,7 +7,7 @@
 (function () {
 'use strict';
 
-var KEY = 'cm_admin_v1', VERSION = '1.0';
+var KEY = 'cm_admin_v1', VERSION = '1.1';
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };
@@ -203,8 +203,8 @@ function connecterDossier() {
   window.showDirectoryPicker({ mode: 'readwrite' }).then(function (h) {
     dirHandle = h;
     memoriserDossier(h);
-    ecrireForfaits(function (ok) {
-      toast(ok ? 'Dossier connecte, tarifs publies' : 'Dossier connecte');
+    ecrireForfaits(function () {
+      toast('Dossier connecte');
       render();
     });
   }).catch(function () { /* annule par l'utilisateur */ });
@@ -225,7 +225,16 @@ function donneesForfaits() {
 //  1. le serveur accepte l'ecriture (serve.py) -> rien a faire
 //  2. un dossier a ete connecte -> ecriture directe
 //  3. sinon -> l'appelant propose le telechargement
+// Les tarifs ne se publient plus d'ici : data/forfaits.json porte aussi
+// les saisons, les promotions et les options, que ce back-office ne connait
+// pas — l'ecrire d'ici les effacerait. Ils se gerent dans gestion.html.
+var TARIFS_AILLEURS = "Les tarifs se gèrent désormais dans le panel de gestion " +
+  "(gestion.html, rubrique Tarification). Ce back-office ne publie plus les prix.";
 function ecrireForfaits(cb) {
+  toast(TARIFS_AILLEURS);
+  cb(true, 'ailleurs');
+}
+function ecrireForfaitsAncien(cb) {
   var txt = JSON.stringify(donneesForfaits(), null, 1);
   fetch('../data/forfaits.json', {
     method: 'PUT',
@@ -233,18 +242,18 @@ function ecrireForfaits(cb) {
     body: txt
   }).then(function (r) {
     if (r.ok) { ETAT.ecriture = 'serveur'; cb(true, 'serveur'); return; }
-    ecrireViaDossier(txt, cb);
-  }).catch(function () { ecrireViaDossier(txt, cb); });
+    ecrireViaDossier('forfaits.json', txt, cb);
+  }).catch(function () { ecrireViaDossier('forfaits.json', txt, cb); });
 }
 
-function ecrireViaDossier(txt, cb) {
+function ecrireViaDossier(nomFichier, txt, cb) {
   if (!dirHandle) return cb(false);
   dirHandle.requestPermission({ mode: 'readwrite' })
     .then(function (etat) {
       if (etat !== 'granted') throw new Error('refuse');
       return dirHandle.getDirectoryHandle('data', { create: true });
     })
-    .then(function (d) { return d.getFileHandle('forfaits.json', { create: true }); })
+    .then(function (d) { return d.getFileHandle(nomFichier, { create: true }); })
     .then(function (f) { return f.createWritable(); })
     .then(function (w) { return w.write(txt).then(function () { return w.close(); }); })
     .then(function () { cb(true, 'dossier'); })
@@ -541,12 +550,7 @@ function renderList(key) {
   if (bc) bc.onclick = connecterDossier;
 
   var bp = $('#btnPublier');
-  if (bp) bp.onclick = function () {
-    publierForfaits();
-    alert('Fichier forfaits.json telecharge.\n\n' +
-          'Deposez-le dans le dossier data/ de votre site (en remplacant l ancien) ' +
-          'pour que les nouveaux tarifs s affichent sur les pages.');
-  };
+  if (bp) bp.onclick = function () { alert(TARIFS_AILLEURS); };
 
   var qi = $('#q');
   if (qi) qi.oninput = function () { st.q = this.value; var p = this.selectionStart; renderList(key); var n = $('#q'); n.focus(); n.setSelectionRange(p, p); };
@@ -714,16 +718,8 @@ $('#modalForm').addEventListener('submit', function (e) {
   var cle = formCtx.key;
   save(); closeForm(); render();
   if (cle === 'forfaits') {
-    ecrireForfaits(function (ok) {
-      if (ok) { toast('Enregistré et publié sur le site'); render(); return; }
-      ETAT.ecriture = 'aucune';
-      render();
-      alert("LA MODIFICATION N'EST PAS EN LIGNE\n\n" +
-            "Elle est enregistree dans ce navigateur, mais le site n'a pas pu etre mis a jour.\n\n" +
-            "Cause la plus frequente : le site n'est pas lance avec serve.py.\n" +
-            "Dans un terminal, a la racine du site :\n\n    python serve.py\n\n" +
-            "Puis rechargez cette page.");
-    });
+    // enregistre dans ce navigateur seulement : le site n'est pas touche
+    alert('Enregistré dans ce back-office uniquement.\n\n' + TARIFS_AILLEURS);
   } else {
     toast('Enregistré');
   }
@@ -1134,9 +1130,358 @@ function exportCSV(key) {
   toast('CSV exporté');
 }
 
+/* =====================================================================
+   SITE WEB — contenu public pilote depuis data/site.json
+   Les coordonnees, les reseaux, les avis Google et les prix de la boutique
+   sont ecrits dans les 32 pages par serve.py. On ne touche jamais au HTML
+   depuis ici : on publie le JSON, le serveur propage.
+   ===================================================================== */
+var SITE = null;
+
+function siteVide() {
+  return { maj: today(),
+    contact: { telephone: '', email: '', facebook: '', instagram: '' },
+    avis: { note: '5,0', nombre: 0, lien: '' },
+    boutique: [] };
+}
+
+function chargerSite(cb) {
+  fetch('../data/site.json', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      SITE = d || siteVide();
+      if (!SITE.contact) SITE.contact = siteVide().contact;
+      if (!SITE.avis) SITE.avis = siteVide().avis;
+      if (!SITE.boutique) SITE.boutique = [];
+      cb(!!d);
+    })
+    .catch(function () { SITE = SITE || siteVide(); cb(false); });
+}
+
+// Meme principe que les tarifs : serveur, sinon dossier connecte, sinon
+// telechargement. L'appelant n'a jamais a cliquer sur « publier ».
+function ecrireSite(cb) {
+  SITE.maj = today();
+  var txt = JSON.stringify(SITE, null, 1);
+  fetch('../data/site.json', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: txt
+  }).then(function (r) {
+    if (r.ok) { cb(true, 'serveur'); return; }
+    ecrireViaDossier('site.json', txt, cb);
+  }).catch(function () { ecrireViaDossier('site.json', txt, cb); });
+}
+
+function publierSite(apres) {
+  ecrireSite(function (ok, voie) {
+    if (ok) {
+      toast(voie === 'serveur' ? 'Publié sur le site' : 'Publié dans le dossier du site');
+    } else {
+      dl('site.json', JSON.stringify(SITE, null, 1), 'application/json');
+      toast('Fichier téléchargé : déposez-le dans data/');
+    }
+    if (apres) apres(ok);
+  });
+}
+
+function champ(cle, label, valeur, aide, type) {
+  return '<div class="f' + (type === 'large' ? ' full' : '') + '">' +
+    '<label for="s_' + cle + '">' + esc(label) + '</label>' +
+    '<input id="s_' + cle + '" data-cle="' + cle + '" type="' + (type === 'number' ? 'number' : 'text') +
+      '" value="' + esc(valeur == null ? '' : valeur) + '">' +
+    (aide ? '<span class="hint">' + esc(aide) + '</span>' : '') + '</div>';
+}
+
+function bandeauEcriture() {
+  if (ETAT.ecriture === 'serveur') {
+    return '<div class="alert a-ok"><b>Publication automatique.</b> Le serveur local accepte l\'écriture : ' +
+      'un simple « Enregistrer » met le site à jour, aucune autre manipulation.</div>';
+  }
+  if (dirHandle) {
+    return '<div class="alert a-ok"><b>Dossier du site connecté.</b> Les modifications sont écrites ' +
+      'directement dans les fichiers. Pensez à envoyer le dossier en ligne (git push) ensuite.</div>';
+  }
+  return '<div class="alert a-warn"><b>Publication manuelle.</b> Lancez <b>python serve.py</b> puis ouvrez ' +
+    '<b>localhost:8000/admin/</b> pour que « Enregistrer » modifie le site tout seul. ' +
+    'Sinon, chaque enregistrement vous proposera un fichier à déposer dans <b>data/</b>.</div>';
+}
+
+/* ---------- vue : contenu du site ---------- */
+function renderSite() {
+  if (!SITE) { $('#view').innerHTML = '<div class="empty">Chargement…</div>'; return; }
+  var c = SITE.contact, a = SITE.avis;
+  $('#topActions').innerHTML = '<a class="btn btn-ghost btn-sm" href="../index.html" target="_blank">Voir le site</a>';
+
+  $('#view').innerHTML = bandeauEcriture() +
+    '<form id="formSite">' +
+
+    '<div class="panel"><div class="panel-h"><h3>Coordonnées</h3>' +
+      '<span class="count">présentes sur les 32 pages</span></div>' +
+      '<div class="panel-b"><div class="modal-body" style="padding:0">' +
+        champ('contact.telephone', 'Téléphone', c.telephone,
+              'En-tête, pied de page, page contact, mentions légales et fiche Google. Le lien cliquable se met à jour tout seul.') +
+        champ('contact.email', 'Courriel', c.email,
+              'Pied de page, page contact et fiche Google.') +
+      '</div></div></div>' +
+
+    '<div class="panel"><div class="panel-h"><h3>Réseaux sociaux</h3>' +
+      '<span class="count">pied de page + référencement</span></div>' +
+      '<div class="panel-b"><div class="modal-body" style="padding:0">' +
+        champ('contact.facebook', 'Page Facebook', c.facebook, 'Adresse complète, https:// compris.') +
+        champ('contact.instagram', 'Compte Instagram', c.instagram, 'Adresse complète, https:// compris.') +
+      '</div></div></div>' +
+
+    '<div class="panel"><div class="panel-h"><h3>Avis Google</h3>' +
+      '<span class="count">page Avis, page 404 et étoiles Google</span></div>' +
+      '<div class="panel-b"><div class="modal-body" style="padding:0">' +
+        champ('avis.note', 'Note affichée', a.note, 'Format québécois, avec une virgule : 5,0') +
+        champ('avis.nombre', 'Nombre d\'avis', a.nombre, 'Chiffre seul.', 'number') +
+        champ('avis.lien', 'Lien vers la fiche Google', a.lien,
+              'Utilisé par le bouton « Voir les avis » et par le référencement.', 'large') +
+      '</div></div>' +
+      '<div class="panel-b" style="border-top:1px solid var(--line);background:var(--cream)">' +
+        '<p class="hint" style="margin:0;font-size:.8rem;color:var(--gray-500)">' +
+        'Ces deux chiffres doivent refléter votre vraie fiche Google. Annoncer une note ' +
+        'ou un nombre d\'avis qui ne correspond pas à la réalité est une pratique interdite ' +
+        'par la Loi sur la protection du consommateur.</p>' +
+      '</div></div>' +
+
+    '<div class="tools"><button type="submit" class="btn btn-primary">Enregistrer et publier</button>' +
+      '<span class="count">Dernière publication : ' + esc(SITE.maj || '—') + '</span></div>' +
+    '</form>';
+
+  $('#formSite').onsubmit = function (e) {
+    e.preventDefault();
+    $$('#formSite input[data-cle]').forEach(function (i) {
+      var p = i.dataset.cle.split('.');
+      var v = i.value.trim();
+      SITE[p[0]][p[1]] = (i.type === 'number') ? (parseInt(v, 10) || 0) : v;
+    });
+    if (!SITE.contact.telephone || !SITE.contact.email) {
+      return toast('Téléphone et courriel sont obligatoires');
+    }
+    publierSite(function () { render(); });
+  };
+}
+
+/* ---------- vue : prix de la boutique ---------- */
+function renderPrixBoutique() {
+  if (!SITE) { $('#view').innerHTML = '<div class="empty">Chargement…</div>'; return; }
+  $('#topActions').innerHTML = '<a class="btn btn-ghost btn-sm" href="../boutique.html" target="_blank">Voir la boutique</a>';
+
+  if (!SITE.boutique.length) {
+    $('#view').innerHTML = bandeauEcriture() +
+      '<div class="empty">Aucun article dans data/site.json.</div>';
+    return;
+  }
+
+  $('#view').innerHTML = bandeauEcriture() +
+    '<form id="formPrix"><div class="tw"><table><thead><tr>' +
+      '<th>Article</th><th>Page</th><th class="num" style="width:170px">Prix affiché (CAD)</th>' +
+    '</tr></thead><tbody>' +
+    SITE.boutique.map(function (p, i) {
+      return '<tr><td><b>' + esc(p.nom) + '</b></td>' +
+        '<td><a href="../' + esc(p.page) + '" target="_blank">' + esc(p.page) + '</a></td>' +
+        '<td class="num"><input type="number" min="0" step="1" data-i="' + i + '" value="' +
+          esc(p.prix) + '" style="width:110px;padding:7px 10px;border:1px solid var(--line);' +
+          'border-radius:6px;font-family:var(--font-b);text-align:right"></td></tr>';
+    }).join('') +
+    '</tbody></table></div>' +
+    '<div class="tools" style="margin-top:16px">' +
+      '<button type="submit" class="btn btn-primary">Enregistrer et publier</button>' +
+      '<span class="count">Le prix est repris sur la carte de la boutique, sur la fiche article ' +
+      'et dans les données Google Shopping.</span></div></form>';
+
+  $('#formPrix').onsubmit = function (e) {
+    e.preventDefault();
+    $$('#formPrix input[data-i]').forEach(function (i) {
+      SITE.boutique[+i.dataset.i].prix = parseInt(i.value, 10) || 0;
+    });
+    publierSite(function () { render(); });
+  };
+}
+
+/* ---------- vue : verification de la synchronisation ----------
+   On ne fait pas confiance au panel : on relit les vraies pages du site
+   et on compare, champ par champ, avec ce que le panel croit avoir publie. */
+function chiffres(s) { return String(s == null ? '' : s).replace(/[^\d]/g, ''); }
+
+function lirePage(nom) {
+  return fetch('../' + nom, { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.text() : ''; })
+    .catch(function () { return ''; });
+}
+function extraire(html, motif) {
+  var m = html.match(motif);
+  return m ? m[1] : null;
+}
+
+function renderSync() {
+  $('#topActions').innerHTML = '<button class="btn btn-ghost btn-sm" id="btnRever">Revérifier</button>';
+  $('#view').innerHTML = '<div class="empty">Lecture des pages du site…</div>';
+
+  var pagesForfaits = DB.forfaits.filter(function (f) { return f.page; });
+  var aLire = ['index.html', 'avis.html', 'boutique.html'].concat(
+    pagesForfaits.map(function (f) { return f.page; }));
+
+  Promise.all([
+    fetch('../data/forfaits.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+    fetch('../data/site.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+  ].concat(aLire.map(lirePage))).then(function (res) {
+    var fj = res[0], sj = res[1];
+    var page = {};
+    aLire.forEach(function (n, i) { page[n] = res[i + 2]; });
+    afficherSync(fj, sj, page, pagesForfaits);
+  });
+}
+
+function afficherSync(fj, sj, page, pagesForfaits) {
+  var lignes = [];
+  // L : comparaison stricte (adresses, courriel, numero affiche)
+  function L(groupe, quoi, attendu, trouve, ou) {
+    lignes.push({ g: groupe, q: quoi, a: attendu, t: trouve, ou: ou,
+                  ok: String(attendu).trim() === String(trouve == null ? '' : trouve).trim() });
+  }
+  // Lnum : seuls les chiffres comptent, la page ecrit « 1 764 $ » ou « 39 $ CAD »
+  function Lnum(groupe, quoi, attendu, trouve, ou) {
+    lignes.push({ g: groupe, q: quoi, a: attendu, t: trouve, ou: ou,
+                  ok: !!trouve && chiffres(attendu) === chiffres(trouve) });
+  }
+
+  // ---- 1. tarifs : panel -> fichier -> pages ----
+  var parPage = {};
+  (fj && fj.forfaits || []).forEach(function (f) { parPage[f.page] = f; });
+
+  pagesForfaits.forEach(function (f) {
+    var src = parPage[f.page];
+    var html = page[f.page] || '';
+    if (!src) {
+      lignes.push({ g: 'Tarifs', q: f.nom, a: 'présent', t: 'absent de forfaits.json',
+                    ou: 'data/forfaits.json', ok: false });
+      return;
+    }
+    if (Number(f.prix) !== Number(src.prixDuo) || Number(f.prixSolo) !== Number(src.prixSolo)) {
+      lignes.push({ g: 'Tarifs', q: f.nom + ' — panel vs fichier',
+                    a: f.prix + ' / ' + f.prixSolo, t: src.prixDuo + ' / ' + src.prixSolo,
+                    ou: 'data/forfaits.json', ok: false });
+    }
+    if (!html) {
+      lignes.push({ g: 'Tarifs', q: f.nom, a: '—', t: 'page illisible', ou: f.page, ok: false });
+      return;
+    }
+    if (src.prixDuo) {
+      Lnum('Tarifs', f.nom + ' — duo (total)', src.prixDuo * 2,
+           extraire(html, /<div class="price-block" data-tarif="duo">\s*<strong>([^<]*)</), f.page);
+      Lnum('Tarifs', f.nom + ' — duo (par personne)', src.prixDuo,
+           extraire(html, /data-tarif="duo">[\s\S]*?<em class="price-sub">([^<]*)</), f.page);
+    }
+    if (src.prixSolo) {
+      Lnum('Tarifs', f.nom + ' — solo', src.prixSolo,
+           extraire(html, /<div class="price-block" data-tarif="solo">\s*<strong>([^<]*)</), f.page);
+    }
+  });
+
+  // ---- 2. contenu du site ----
+  var idx = page['index.html'] || '';
+  if (!sj) {
+    lignes.push({ g: 'Contenu', q: 'data/site.json', a: 'présent', t: 'introuvable',
+                  ou: 'data/', ok: false });
+  } else if (idx) {
+    var c = sj.contact || {};
+    L('Contenu', 'Téléphone (lien cliquable)', '+' + chiffres(c.telephone),
+      extraire(idx, /href="tel:([^"]*)"/), 'toutes les pages');
+    L('Contenu', 'Téléphone (affiché)', c.telephone,
+      (extraire(idx, /<a[^>]*href="tel:[^"]*"[^>]*>([\s\S]*?)<\/a>/) || '')
+        .replace(/<[^>]*>/g, '').trim(), 'en-tête et pied de page');
+    L('Contenu', 'Courriel', c.email, extraire(idx, /href="mailto:([^"?]*)/), 'pied de page');
+    L('Contenu', 'Facebook', c.facebook,
+      extraire(idx, /(https:\/\/(?:www\.)?facebook\.com\/[^"]*)"/), 'pied de page + Google');
+    L('Contenu', 'Instagram', c.instagram,
+      extraire(idx, /(https:\/\/(?:www\.)?instagram\.com\/[^"]*)"/), 'pied de page + Google');
+
+    var a = sj.avis || {}, av = page['avis.html'] || '';
+    Lnum('Contenu', 'Nombre d\'avis (Google)', a.nombre,
+         extraire(idx, /"reviewCount":\s*"([^"]*)"/), 'données de référencement');
+    if (av) {
+      L('Contenu', 'Note affichée', a.note,
+        extraire(av, /<span class="g-rating-num">([^<]*)</), 'avis.html');
+      Lnum('Contenu', 'Nombre d\'avis affiché', a.nombre,
+           extraire(av, /basé sur <b>([^<]*)</), 'avis.html');
+    }
+  }
+
+  // ---- 3. prix de la boutique ----
+  var bt = page['boutique.html'] || '';
+  if (sj && bt) {
+    (sj.boutique || []).forEach(function (p) {
+      var bloc = bt.match(new RegExp('<a class="gm-card[^"]*" href="' +
+        p.page.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"[\\s\\S]*?<\\/a>'));
+      Lnum('Boutique', p.nom, p.prix,
+           bloc ? extraire(bloc[0], /<span class="gm-card-price">([^<]*)</) : null, 'boutique.html');
+    });
+  }
+
+  // ---- rendu ----
+  var ko = lignes.filter(function (l) { return !l.ok; });
+  var mode = ETAT.ecriture === 'serveur' ? 'automatique (serveur local)'
+           : dirHandle ? 'directe (dossier connecté)' : 'manuelle (téléchargement)';
+
+  var h = '<div class="kpis">' +
+    '<div class="kpi ' + (ko.length ? 'bad' : 'ok') + '"><div class="kpi-l">Résultat</div>' +
+      '<div class="kpi-v">' + (ko.length ? ko.length + ' écart' + (ko.length > 1 ? 's' : '') : 'Tout est synchro') + '</div>' +
+      '<div class="kpi-s">' + lignes.length + ' vérifications sur les pages réelles</div></div>' +
+    '<div class="kpi"><div class="kpi-l">Mode de publication</div>' +
+      '<div class="kpi-v" style="font-size:1.15rem">' + mode + '</div>' +
+      '<div class="kpi-s">' + (ETAT.ecriture === 'serveur'
+        ? 'Enregistrer suffit, le site se met à jour.'
+        : 'Le site en ligne ne changera qu\'après un envoi (git push).') + '</div></div>' +
+    '<div class="kpi"><div class="kpi-l">Dernière publication</div>' +
+      '<div class="kpi-v" style="font-size:1.15rem">' + esc((SITE && SITE.maj) || '—') + '</div>' +
+      '<div class="kpi-s">contenu du site</div></div>' +
+  '</div>';
+
+  if (ko.length) {
+    h += '<div class="alert a-bad"><b>' + ko.length + ' écart' + (ko.length > 1 ? 's' : '') +
+      '.</b> Le site public n\'affiche pas ce que le panel a enregistré. ' +
+      'Ouvrez la rubrique concernée et cliquez sur « Enregistrer et publier » pour la réaligner.</div>';
+  } else {
+    h += '<div class="alert a-ok"><b>Aucun écart.</b> Chaque valeur du panel a été retrouvée, ' +
+      'à l\'identique, dans les pages du site.</div>';
+  }
+
+  var groupes = [];
+  lignes.forEach(function (l) { if (groupes.indexOf(l.g) < 0) groupes.push(l.g); });
+  groupes.forEach(function (g) {
+    var dedans = lignes.filter(function (l) { return l.g === g; });
+    var mauvais = dedans.filter(function (l) { return !l.ok; }).length;
+    h += '<div class="panel"><div class="panel-h"><h3>' + esc(g) + '</h3>' +
+      '<span class="tag ' + (mauvais ? 't-bad' : 't-ok') + '">' +
+      (mauvais ? mauvais + ' à corriger' : dedans.length + ' OK') + '</span></div>' +
+      '<div class="tw" style="border:none;border-radius:0"><table><thead><tr>' +
+        '<th>Élément</th><th>Dans le panel</th><th>Sur le site</th><th>Où</th><th></th>' +
+      '</tr></thead><tbody>' +
+      dedans.map(function (l) {
+        return '<tr' + (l.ok ? '' : ' style="background:#fdf6f5"') + '>' +
+          '<td>' + esc(l.q) + '</td><td>' + esc(l.a) + '</td>' +
+          '<td>' + esc(l.t == null || l.t === '' ? '— introuvable —' : l.t) + '</td>' +
+          '<td style="color:var(--gray-500);font-size:.8rem">' + esc(l.ou) + '</td>' +
+          '<td><span class="tag ' + (l.ok ? 't-ok' : 't-bad') + '">' + (l.ok ? 'OK' : 'écart') + '</span></td></tr>';
+      }).join('') +
+      '</tbody></table></div></div>';
+  });
+
+  $('#view').innerHTML = h;
+  $('#btnRever').onclick = renderSync;
+}
+
 /* ---------- navigation ---------- */
 var VUES = [
   { k: 'dashboard', l: 'Tableau de bord', g: '', icon: 'M3 12h4l3 8 4-16 3 8h4', fn: renderDash },
+  { k: 'site', l: 'Contenu du site', g: 'Site web', fn: renderSite,
+    icon: 'M12 21a9 9 0 100-18 9 9 0 000 18M3.5 9h17M3.5 15h17M12 3a14 14 0 000 18M12 3a14 14 0 010 18' },
+  { k: 'prixboutique', l: 'Prix boutique', g: 'Site web', fn: renderPrixBoutique,
+    icon: 'M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0l-7.2-7.2a2 2 0 01-.6-1.4V4.5c0-.8.7-1.5 1.5-1.5H12c.5 0 1 .2 1.4.6l7.2 7.2a2 2 0 010 2.6M7.5 7.5h.01' },
+  { k: 'sync', l: 'Synchronisation', g: 'Site web', fn: renderSync,
+    icon: 'M20.5 12a8.5 8.5 0 01-14.2 6.3M3.5 12a8.5 8.5 0 0114.2-6.3M20.5 4.5V10h-5.5M3.5 19.5V14H9' },
   { k: 'reservations' }, { k: 'clients' }, { k: 'forfaits' },
   { k: 'compta' },
   { k: 'bilan', l: 'Bilan & taxes', g: 'Gestion', icon: 'M3 3v18h18M7 15l4-4 3 3 5-6', fn: renderBilan },
@@ -1210,6 +1555,7 @@ function unlock() {
   $('#sideVer').textContent = 'v' + VERSION;
   relireDossier(function (h) { if (h) { dirHandle = h; } });
   render();
+  chargerSite(function () { if (/^#\/(site|prixboutique|sync)/.test(location.hash || '')) render(); });
   chargerForfaits(function () {
     var n = rattraperRevenus();
     render();

@@ -1,2 +1,14 @@
 *.pyc
 __pycache__/
+
+# Comptes clients locaux (mots de passe haches, jamais versionnes)
+data/donnees.json
+data/donnees.json.tmp
+data/comptes.json
+data/comptes.json.tmp
+
+# Statistiques du site : evenements bruts et sel du jour (jamais versionnes)
+data/stats/
+
+# Anciennes sauvegardes des comptes (mots de passe haches) : jamais sur le depot public
+data/comptes.json.*

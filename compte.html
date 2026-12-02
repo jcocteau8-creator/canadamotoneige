@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=23">
+<link rel="stylesheet" href="styles.css?v=24">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png">
 <link rel="apple-touch-icon" href="assets/favicon-180.png">
@@ -45,9 +45,9 @@
 
 <section class="page-hero" style="background-image:url('assets/photos/sunset-lac.jpg'); min-height:38vh;">
   <div class="container page-hero-content reveal">
-    <p class="eyebrow">Mon compte</p>
-    <h1>Réservez sans payer</h1>
-    <p class="page-hero-sub">Créez un compte, décrivez votre projet : nous préparons un devis et vous confirmez ensuite. Aucun paiement n'est demandé à cette étape.</p>
+    <p class="eyebrow" id="compteHeroEyebrow">Mon compte</p>
+    <h1 id="compteHeroTitre">Réservez sans payer</h1>
+    <p class="page-hero-sub" id="compteHeroSous">Créez un compte, décrivez votre projet : nous préparons un devis et vous confirmez ensuite. Aucun paiement n'est demandé à cette étape.</p>
   </div>
 </section>
 
@@ -126,33 +126,25 @@
         <p class="section-eyebrow">Bienvenue</p>
         <h2 class="section-title" id="compteBonjour" style="margin-bottom:0;">—</h2>
       </div>
-      <button type="button" class="btn btn-ghost" id="btnDeconnexion">Se déconnecter</button>
+      <div class="compte-actions">
+        <!-- visible seulement si le compte connecte est administrateur -->
+        <button type="button" class="btn btn-ghost" id="btnRetourAdmin" hidden>Retour à l'administration</button>
+        <button type="button" class="btn btn-ghost" id="btnDeconnexion">Se déconnecter</button>
+      </div>
     </div>
 
     <!-- Nouvelle demande -->
     <div class="panel-compte reveal" id="blocNouvelleDemande">
       <h3>Faire une nouvelle demande</h3>
-      <p class="compte-sub">Choisissez un forfait, indiquez vos dates : aucune carte bancaire, juste une demande de devis.</p>
+      <p class="compte-sub">Choisissez un forfait, indiquez vos dates : le prix s'affiche aussitôt. Aucune carte bancaire, juste une demande de devis.</p>
       <form id="formReservation" class="contact-form">
-        <div class="form-row">
-          <label>Forfait
-            <select name="forfait" id="selectForfait" required></select>
-          </label>
-          <label>Formule
-            <select name="formule" required>
-              <option value="duo">En duo</option>
-              <option value="solo">En solo</option>
-            </select>
-          </label>
-        </div>
-        <div class="form-row">
-          <label>Date de départ souhaitée
-            <input type="date" name="debut" required>
-          </label>
-          <label>Nombre de participants
-            <input type="number" name="pax" min="1" max="20" value="2" required>
-          </label>
-        </div>
+        <label>Forfait
+          <select name="forfait" id="selectForfait" required></select>
+        </label>
+        <!-- date, formule, participants et options : rendus par tarifs.js
+             pour le forfait choisi (les options changent d'un forfait a l'autre) -->
+        <div id="champsReservation"></div>
+        <div class="estimation" id="estimationReservation" aria-live="polite"></div>
         <label>Message (optionnel)
           <textarea name="message" rows="3" placeholder="Dates flexibles, questions particulières, etc."></textarea>
         </label>
@@ -167,7 +159,7 @@
       <h3>Mes demandes de forfait</h3>
       <div class="tw-compte">
         <table id="tableReservations">
-          <thead><tr><th>Forfait</th><th>Formule</th><th>Départ</th><th class="num">Pers.</th><th>Statut</th></tr></thead>
+          <thead><tr><th>Forfait</th><th>Formule</th><th>Départ</th><th class="num">Pers.</th><th class="num">Estimation</th><th>Statut</th></tr></thead>
           <tbody></tbody>
         </table>
         <p class="compte-vide" id="videReservations">Aucune demande pour le moment.</p>
@@ -186,6 +178,57 @@
         <p class="compte-vide" id="videCommandes">Aucune commande pour le moment.</p>
       </div>
     </div>
+  </div>
+</section>
+
+<!-- ===== ESPACE ADMINISTRATION (meme connexion, role = admin) ===== -->
+<!-- Aucune adresse separee : c'est le role du profil qui decide si cette
+     section s'affiche a la place du tableau de bord client ci-dessus. Le
+     serveur refuse de toute facon les donnees a un compte non admin. -->
+<section class="section" id="etatAdmin" hidden>
+  <div class="container">
+    <div class="compte-head reveal">
+      <div>
+        <p class="section-eyebrow">Administration</p>
+        <h2 class="section-title" id="adminBonjour" style="margin-bottom:0;">—</h2>
+      </div>
+      <div class="compte-actions">
+        <a href="gestion.html" class="btn btn-primary">Panel de gestion</a>
+        <button type="button" class="btn btn-ghost" id="btnVueClient">Voir mon espace client</button>
+        <button type="button" class="btn btn-ghost" id="btnDeconnexionAdmin">Se déconnecter</button>
+      </div>
+    </div>
+
+    <p class="compte-erreur" data-for="admin"></p>
+    <p class="compte-ok" data-for="admin"></p>
+
+    <div class="compte-kpis reveal" id="adminKpis"></div>
+
+    <div class="panel-compte reveal">
+      <h3>Demandes de forfait <span class="compte-compteur" id="adminCntResa">0</span></h3>
+      <p class="compte-sub">Changez le statut directement dans le tableau : l'enregistrement est immédiat.</p>
+      <div class="tw-compte">
+        <table id="adminTableResa">
+          <thead><tr><th>Client</th><th>Forfait</th><th>Formule</th><th>Départ</th><th class="num">Pers.</th><th>Message</th><th>Reçue le</th><th>Statut</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="compte-vide" id="adminVideResa">Aucune demande pour le moment.</p>
+      </div>
+    </div>
+
+    <div class="panel-compte reveal">
+      <h3>Commandes boutique <span class="compte-compteur" id="adminCntCmd">0</span></h3>
+      <p class="compte-sub">Le paiement n'est pas en ligne : ces commandes attendent que vous l'organisiez avec le client.</p>
+      <div class="tw-compte">
+        <table id="adminTableCmd">
+          <thead><tr><th>Client</th><th>Article</th><th>Détail</th><th class="num">Qté</th><th>Reçue le</th><th>Statut</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="compte-vide" id="adminVideCmd">Aucune commande pour le moment.</p>
+      </div>
+    </div>
+
+    <p class="compte-note-admin">Ceci n'est qu'un aperçu. Tout le reste — clients, forfaits et tarifs, comptabilité, personnel, formations, heures, stock et parc de machines — se gère dans le <a href="gestion.html">panel de gestion</a>.</p>
   </div>
 </section>
 
@@ -229,7 +272,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="assets/js/supabase-config.js"></script>
 <script src="assets/js/auth.js"></script>
-<script src="script.js?v=23"></script>
-<script src="assets/js/compte.js?v=23"></script>
+<script src="assets/js/tarifs.js?v=1"></script>
+<script src="assets/js/stats.js?v=1"></script>
+<script src="script.js?v=24"></script>
+<script src="assets/js/compte.js?v=24"></script>
 </body>
 </html>

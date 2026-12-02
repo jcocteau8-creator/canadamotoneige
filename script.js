@@ -18,7 +18,11 @@ window.addEventListener('scroll', () => {
   header.classList.toggle('scrolled', window.scrollY > 40);
 }, { passive: true });
 
-document.querySelector('.contact-form')?.addEventListener('submit', (e) => {
+// Uniquement le formulaire de contact. Surtout pas `.contact-form` : cette
+// classe n'est que l'habillage, et la page Mon compte s'en sert aussi pour
+// la connexion, l'inscription et la reservation. Ce reset() leur vidait les
+// champs avant que leur propre code ne les lise.
+document.querySelector('#formContact')?.addEventListener('submit', (e) => {
   e.preventDefault();
   alert('Merci pour votre demande ! Notre équipe vous recontactera rapidement.');
   e.target.reset();
@@ -292,6 +296,7 @@ if (track && dotsWrap) {
     if (window.CM_AUTH.getUser()) {
       orderBtn.setAttribute('aria-busy', 'true');
       window.CM_AUTH.creerCommande(detail).then(function () {
+        if (window.CM_STATS) window.CM_STATS.evenement('commande_envoyee', { forfait: location.pathname.split('/').pop() });
         msg('pdMsgOk', 'Commande enregistrée dans votre compte : nous vous contactons pour le paiement et la remise.');
       }).catch(function (err) {
         msg('pdMsgErr', (err && err.message) || "Une erreur est survenue, réessayez.");
@@ -354,57 +359,7 @@ if (track && dotsWrap) {
 })();
 
 
-// ===== Tarifs lus depuis data/forfaits.json =====
-// Le HTML garde les prix en dur : ils servent de repli si le fichier est
-// absent ou si le script ne s'execute pas. Le fichier, lui, fait foi.
-(function () {
-  var blocs = document.querySelectorAll('.price-block[data-tarif]');
-  var cartes = document.querySelectorAll('.package-card[href]');
-  if (!blocs.length && !cartes.length) return;
-
-  var base = location.pathname.replace(/\/$/, '/index.html');
-  var page = base.slice(base.lastIndexOf('/') + 1) || 'index.html';
-
-  // Le symbole suit la devise du forfait (data/forfaits.json), pas un
-  // choix fige : sans ca, un forfait passe en CAD continuait d'afficher
-  // le prix avec un € colle dessus par ce script.
-  function montant(n, devise) {
-    var symbole = devise === 'EUR' ? '€' : '$';
-    return n.toLocaleString('fr-FR').replace(/ |,/g, ' ') + ' ' + symbole;
-  }
-
-  fetch('data/forfaits.json', { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) {
-      if (!d || !d.forfaits) return;
-      var par = {};
-      d.forfaits.forEach(function (f) { par[f.page] = f; });
-
-      // page de detail : les deux formules
-      var moi = par[page];
-      if (moi) {
-        blocs.forEach(function (b) {
-          var fort = b.querySelector('strong'), sub = b.querySelector('.price-sub');
-          if (b.getAttribute('data-tarif') === 'duo') {
-            if (!moi.prixDuo) return;
-            fort.textContent = montant(moi.prixDuo * 2, moi.devise);
-            if (sub) sub.textContent = 'soit ' + montant(moi.prixDuo, moi.devise) + ' par personne';
-          } else if (moi.prixSolo) {
-            fort.textContent = montant(moi.prixSolo, moi.devise);
-          }
-        });
-      }
-
-      // cartes de liste : prix « a partir de », par personne
-      cartes.forEach(function (c) {
-        var href = c.getAttribute('href');
-        var f = par[href.slice(href.lastIndexOf('/') + 1)];
-        if (!f) return;
-        var v = c.querySelector('.price-value');
-        if (!v || !v.firstChild) return;
-        var mini = f.prixDuo || f.prixSolo;
-        if (mini) v.firstChild.textContent = mini.toLocaleString('fr-FR').replace(/ |,/g, ' ') + ' ';
-      });
-    })
-    .catch(function () { /* repli : les prix du HTML restent affiches */ });
-})();
+// ===== Tarifs =====
+// Les prix (blocs Duo / Solo, cartes, tarifs de saison, options et
+// estimateur) sont calcules par assets/js/tarifs.js, avec les memes
+// regles que le serveur (tarifs.py).

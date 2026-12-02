@@ -1,122 +1,159 @@
 {
- "maj": "2026-08-24",
+ "maj": "2026-12-02",
+ "affichage": {
+  "devise": "EUR",
+  "taux": 1.555,
+  "source": "Banque centrale européenne — 2026-12-01",
+  "releve": "2026-12-02T12:15:42",
+  "taxesIncluses": false,
+  "mention": "Prix indicatifs en euros, convertis depuis le dollar canadien (1 € = 1,55 $ CA, taux du 02/12/2026). Facturation en dollars canadiens ; TPS et TVQ en sus."
+ },
  "forfaits": [
   {
    "page": "forfait-mix-decouverte.html",
    "nom": "Mix Découverte",
-   "duree": "3 jours · 2 nuits",
    "type": "mix",
+   "duree": "3 jours · 2 nuits",
    "devise": "CAD",
    "prixDuo": 1690,
-   "prixSolo": 2205
+   "prixSolo": 2205,
+   "prixDuoEUR": 1090,
+   "prixSoloEUR": 1420
   },
   {
    "page": "forfait-mix-evasion.html",
    "nom": "Mix Évasion",
-   "duree": "5 jours · 4 nuits",
    "type": "mix",
+   "duree": "5 jours · 4 nuits",
    "devise": "CAD",
    "prixDuo": 3087,
-   "prixSolo": 3675
+   "prixSolo": 3675,
+   "prixDuoEUR": 1990,
+   "prixSoloEUR": 2360
   },
   {
    "page": "forfait-mix-express.html",
    "nom": "Mix Express",
-   "duree": "2 jours · 1 nuit",
    "type": "mix",
+   "duree": "2 jours · 1 nuit",
    "devise": "CAD",
    "prixDuo": 1102,
-   "prixSolo": 1323
+   "prixSolo": 1323,
+   "prixDuoEUR": 710,
+   "prixSoloEUR": 850
   },
   {
    "page": "forfait-mix-parfait.html",
    "nom": "Mix Parfait",
-   "duree": "7 jours · 6 nuits",
    "type": "mix",
+   "duree": "7 jours · 6 nuits",
    "devise": "CAD",
    "prixDuo": 3822,
-   "prixSolo": 4778
+   "prixSolo": 4778,
+   "prixDuoEUR": 2460,
+   "prixSoloEUR": 3070
   },
   {
    "page": "forfait-mix-ultime.html",
    "nom": "Mix Ultime",
-   "duree": "9 jours · 8 nuits",
    "type": "mix",
+   "duree": "9 jours · 8 nuits",
    "devise": "CAD",
    "prixDuo": 4778,
-   "prixSolo": 5733
+   "prixSolo": 5733,
+   "prixDuoEUR": 3070,
+   "prixSoloEUR": 3690
   },
   {
    "page": "raid-aventure-nordique.html",
    "nom": "L'Aventure Nordique",
-   "duree": "7 jours · 6 nuits",
    "type": "raid",
+   "duree": "7 jours · 6 nuits",
    "devise": "CAD",
    "prixDuo": 3675,
-   "prixSolo": 4704
+   "prixSolo": 4704,
+   "prixDuoEUR": 2360,
+   "prixSoloEUR": 3030
   },
   {
    "page": "raid-aventure-ultime.html",
    "nom": "L'Aventure Ultime",
-   "duree": "9 jours · 8 nuits",
    "type": "raid",
+   "duree": "9 jours · 8 nuits",
    "devise": "CAD",
    "prixDuo": 4410,
-   "prixSolo": 5512
+   "prixSolo": 5512,
+   "prixDuoEUR": 2840,
+   "prixSoloEUR": 3540
   },
   {
    "page": "raid-defi-hors-piste.html",
    "nom": "Défi Hors-Piste",
-   "duree": "7 jours · 6 nuits",
    "type": "raid",
+   "duree": "7 jours · 6 nuits",
    "devise": "CAD",
    "prixDuo": 0,
-   "prixSolo": 5145
+   "prixSolo": 5145,
+   "prixDuoEUR": 0,
+   "prixSoloEUR": 3310
   },
   {
    "page": "raid-escapade.html",
    "nom": "L'Escapade",
-   "duree": "3 jours · 2 nuits",
    "type": "raid",
+   "duree": "3 jours · 2 nuits",
    "devise": "CAD",
    "prixDuo": 1617,
-   "prixSolo": 2352
+   "prixSolo": 2352,
+   "prixDuoEUR": 1040,
+   "prixSoloEUR": 1510
   },
   {
    "page": "raid-evasion-nature.html",
    "nom": "L'Évasion en Nature",
-   "duree": "5 jours · 4 nuits",
    "type": "raid",
+   "duree": "5 jours · 4 nuits",
    "devise": "CAD",
    "prixDuo": 2793,
-   "prixSolo": 3969
+   "prixSolo": 3969,
+   "prixDuoEUR": 1800,
+   "prixSoloEUR": 2550
   },
   {
    "page": "raid-initiation-econo.html",
    "nom": "L'Initiation Écono",
-   "duree": "7 jours · 6 nuits",
    "type": "raid",
+   "duree": "7 jours · 6 nuits",
    "devise": "CAD",
    "prixDuo": 3381,
-   "prixSolo": 4410
+   "prixSolo": 4410,
+   "prixDuoEUR": 2170,
+   "prixSoloEUR": 2840
   },
   {
    "page": "raid-mise-en-bouche.html",
    "nom": "La Mise en Bouche",
-   "duree": "2 jours · 1 nuit",
    "type": "raid",
+   "duree": "2 jours · 1 nuit",
    "devise": "CAD",
    "prixDuo": 882,
-   "prixSolo": 1470
+   "prixSolo": 1470,
+   "prixDuoEUR": 570,
+   "prixSoloEUR": 950
   },
   {
    "page": "raid-periple-sportif.html",
    "nom": "Le Périple du Sportif",
-   "duree": "7 jours · 6 nuits",
    "type": "raid",
+   "duree": "7 jours · 6 nuits",
    "devise": "CAD",
    "prixDuo": 3969,
-   "prixSolo": 4778
+   "prixSolo": 4778,
+   "prixDuoEUR": 2550,
+   "prixSoloEUR": 3070
   }
- ]
+ ],
+ "saisons": [],
+ "promotions": [],
+ "options": []
 }
