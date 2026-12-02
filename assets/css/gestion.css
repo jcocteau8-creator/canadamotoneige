@@ -29,6 +29,7 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
 
 body {
   font-family: var(--font-body);
@@ -397,3 +398,8 @@ td.principal { font-weight: 500; color: var(--navy-900); }
 /* bandeau du mode demonstration (panel ouvert sans serveur) */
 .m-attention { background: var(--warn-bg); color: var(--warn-fg); }
 .bandeau-demo { margin-bottom: 18px; line-height: 1.6; }
+
+/* Mode integre (?integre=1) : affiche dans l'ancien back-office, qui a deja
+   son menu et son titre. */
+.integre .barre, .integre .burger-gestion, .integre #titre, .integre #compteEntete { display: none !important; }
+.integre .entete { justify-content: flex-end; }

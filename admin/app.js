@@ -1474,8 +1474,17 @@ function afficherSync(fj, sj, page, pagesForfaits) {
 }
 
 /* ---------- navigation ---------- */
+// Statistiques du site : le tableau de bord vit dans gestion.html (il a
+// besoin de stats.py) ; on l'affiche ici, sans son menu. Sans serveur (copie
+// GitHub Pages), il s'ouvre en demonstration avec des donnees fictives.
+function renderStats() {
+  $('#view').innerHTML = '<iframe class="stats-cadre" src="../gestion.html?integre=1#/stats" ' +
+    'title="Statistiques du site"></iframe>';
+}
+
 var VUES = [
   { k: 'dashboard', l: 'Tableau de bord', g: '', icon: 'M3 12h4l3 8 4-16 3 8h4', fn: renderDash },
+  { k: 'stats', l: 'Statistiques', g: 'Site web', icon: 'M3 3v18h18M7 14l4-4 3 3 5-6', fn: renderStats },
   { k: 'site', l: 'Contenu du site', g: 'Site web', fn: renderSite,
     icon: 'M12 21a9 9 0 100-18 9 9 0 000 18M3.5 9h17M3.5 15h17M12 3a14 14 0 000 18M12 3a14 14 0 010 18' },
   { k: 'prixboutique', l: 'Prix boutique', g: 'Site web', fn: renderPrixBoutique,

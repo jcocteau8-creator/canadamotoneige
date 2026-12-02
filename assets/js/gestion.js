@@ -378,6 +378,9 @@
   // site, par exemple). Seuls les Statistiques — avec des donnees fictives
   // (assets/js/stats-demo.js) — et la Grille tarifaire sont montrees.
   var DEMO = false;
+  // ?integre=1 : affiche dans un cadre de l'ancien back-office (admin/), sans menu
+  var INTEGRE = /[?&]integre=1(&|$)/.test(location.search);
+  if (INTEGRE) document.documentElement.classList.add('integre');
 
   function api(methode, route, corps) {
     if (DEMO) {
@@ -1808,6 +1811,7 @@
     $('#portailTitre').textContent = titre;
     $('#portailTexte').textContent = texte;
     $('#portailBouton').hidden = !bouton;
+    if (INTEGRE) $('#portailBouton').target = '_top';
   }
 
   function demarrerDemo() {
